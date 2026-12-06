@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TenderFlow AI – Simple Pump Tender Reader</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header id="nav"></header>
+
+<!-- 3-ACT SCROLL CHOREOGRAPHY (ORIGINAL VISUALS + PLAIN-ENGLISH COPY) -->
+<section class="choreo-pin" id="tf-choreo" aria-label="Interactive product preview">
+  <div class="choreo-sticky">
+    <div class="choreo-grid-bg" aria-hidden="true"></div>
+    <canvas class="choreo-canvas" id="tf-fluid-canvas"></canvas>
+
+    <div class="choreo-hud">
+      <div class="hud-top">
+        <div class="hud-step"><i></i><span id="tf-step-num">000 → 001</span></div>
+        <div class="hud-controls">
+          <div class="hud-dots" id="tf-hud-dots" role="group" aria-label="Preview steps">
+            <button type="button" class="on" aria-label="Step 1: Add Files"></button>
+            <button type="button" class="on" aria-label="Step 2: See Pumps and Rules"></button>
+            <button type="button" aria-label="Step 3: Download Report"></button>
+          </div>
+          <button type="button" class="hud-btn" id="tf-autoplay">AUTO-PLAY</button>
+        </div>
+      </div>
+      <div class="hud-bot">
+        <div class="scroll-cue" id="tf-scroll-cue"><span>↓</span> SCROLL OR CLICK UPLOAD</div>
+        <div class="mono-tag" id="tf-step-status">WORKS OFFLINE · NO LOGIN NEEDED</div>
+      </div>
+    </div>
+
+    <!-- Plain-English Copy Beats -->
+    <div class="choreo-copy">
+      <div class="copy-beat on">
+        <div class="hero-badge">Simple Pump Tender Reader · No Login Required</div>
+        <h1 class="hero-h1">Tenders in.<br>Clear answers out.</h1>
+        <p>Upload your tender files (PDF, Excel, Photos). Get every pump size, important rules, and red warnings in seconds — without reading hundreds of pages yourself.</p>
+        <div class="cta">
+          <a class="btn plum" href="app.html">Upload Tender Files →</a>
+          <button type="button" class="btn ghost" id="tf-watch-btn">See 3D preview ↗</button>
+        </div>
+      </div>
+      <div class="copy-beat">
+        <div class="micro-title">STEP 01 · NOTHING MISSED</div>
+        <h2>Pumps, dates, and warnings in one place.</h2>
+        <p>Turns different flow and pressure units into standard SI numbers, fixes upside-down scans, and puts critical bid rules right at the top.</p>
+        <a class="btn plum" href="app.html">Open Tool Now →</a>
+      </div>
+      <div class="copy-beat">
+        <div class="micro-title">STEP 02 · ZERO GUESSING</div>
+        <h2>Download PDF, Excel, or CSV in one click.</h2>
+        <p>If something is missing from the tender, it clearly says <em>Not stated in tender</em> — never guessed. Ready to save or share in seconds.</p>
+        <a class="btn plum" href="app.html">Start Reading a Tender →</a>
+      </div>
+    </div>
+
+    <!-- Act 1: Multi-File Pack -> Combined Unified Extraction Stage -->
+    <div class="hero-stage-wrap" id="tf-hero-stage-wrap">
+      <div class="tf-stage" aria-label="Tender files combined into one simple brief">
+        <div class="tf-pack-col">
+          <div class="tf-pack-deck" id="tf-hero-docs" role="tablist" aria-label="Example tender files">
+            <button type="button" class="tf-fcard" data-doc="0" role="tab" aria-selected="false">
+              <div class="tf-fc-bar"><b>Pump_Drawing.jpg</b><span class="tf-ext">JPG</span></div>
+              <div class="tf-fc-sub">Drawing · Water levels &amp; pipe check</div>
+            </button>
+            <button type="button" class="tf-fcard" data-doc="1" role="tab" aria-selected="false">
+              <div class="tf-fc-bar"><b>Water_Test.xlsx</b><span class="tf-ext xlsx">XLSX</span></div>
+              <div class="tf-fc-sub">Water quality · pH 7.4 · SG 1.0</div>
+            </button>
+            <button type="button" class="tf-fcard" data-doc="2" role="tab" aria-selected="false">
+              <div class="tf-fc-bar"><b>Site_Details.pdf</b><span class="tf-ext pdf">PDF</span></div>
+              <div class="tf-fc-sub">Site height &amp; weather data</div>
+            </button>
+            <button type="button" class="tf-fcard override" data-doc="3" role="tab" aria-selected="false">
+              <div class="tf-fc-bar"><b>Corrigendum_01.pdf</b><span class="tf-ext warn">PDF</span></div>
+              <div class="tf-fc-sub">Updates last date &amp; motor power</div>
+            </button>
+            <button type="button" class="tf-fcard front active" data-doc="4" role="tab" aria-selected="true">
+              <div class="tf-fc-bar"><b>Main_Tender_NIT.pdf</b><span class="tf-ext pdf">PDF</span></div>
+              <div class="tf-fc-nit">
+                <div class="tf-nit-head"><strong>NIT</strong><span>MAIN TENDER · 125 LPS</span></div>
+                <div class="tf-nit-ref">Water details <em>linked automatically</em></div>
+                <div class="tf-nit-grid" aria-hidden="true">
+                  <span>DATA SHEET</span><span>P-101</span><span>P-201</span>
+                  <i class="w1"></i><i class="w2"></i><i class="w2"></i>
+                  <i class="w1"></i><i class="w3"></i><i class="w2"></i>
+                </div>
+              </div>
+            </button>
+            <div class="tf-scan-beam" id="tf-scan-beam" aria-hidden="true"></div>
+          </div>
+          <div class="tf-pack-caption" id="tf-pack-caption">
+            <i class="tf-cap-dot"></i>
+            <span id="tf-pack-phase">READING ALL FILES TOGETHER</span>
+          </div>
+        </div>
+
+        <svg class="tf-flow-link" viewBox="0 0 68 320" aria-hidden="true">
+          <defs>
+            <linearGradient id="pipeGlow" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#2b8bc0" stop-opacity="0.40"/>
+              <stop offset="55%" stop-color="#7c6cf0" stop-opacity="0.92"/>
+              <stop offset="100%" stop-color="#93539a" stop-opacity="0.95"/>
+            </linearGradient>
+          </defs>
+          <path id="fp0" class="fp" d="M0 32 C 26 32, 30 160, 52 160"/>
+          <path id="fp1" class="fp" d="M0 78 C 24 78, 30 160, 52 160"/>
+          <path id="fp2" class="fp" d="M0 124 C 24 124, 32 160, 52 160"/>
+          <path id="fp3" class="fp override" d="M0 170 C 24 170, 32 160, 52 160"/>
+          <path id="fp4" class="fp active" d="M0 242 C 28 242, 30 160, 52 160"/>
+          <path id="fp-out" class="fp trunk" d="M52 160 L 68 160"/>
+          <circle id="fp-merge-ring" cx="52" cy="160" r="8" fill="none" stroke="#7c6cf0" stroke-width="1.5" opacity="0.35"/>
+          <circle id="fp-merge-node" cx="52" cy="160" r="3.6" fill="#7c6cf0"/>
+          <circle id="fp-orb-0" r="3" fill="#2b8bc0" opacity="0"/>
+          <circle id="fp-orb-1" r="3" fill="#2f855a" opacity="0"/>
+          <circle id="fp-orb-2" r="3" fill="#7c6cf0" opacity="0"/>
+          <circle id="fp-orb-3" r="3.3" fill="#d9383a" opacity="0"/>
+          <circle id="fp-orb-4" r="3.3" fill="#7c6cf0" opacity="0"/>
+        </svg>
+
+        <div class="tf-duty-card" id="tf-duty-card">
+          <div class="tf-dc-head">
+            <div>
+              <h3>One Clear Summary</h3>
+              <span class="tf-dc-sub" id="tf-dc-sub">All tender files → 1 easy report</span>
+            </div>
+            <span class="tf-dc-pill" id="tf-dc-pill">READY TO USE</span>
+          </div>
+
+          <div class="tf-dc-curve-strip">
+            <svg class="tf-dc-svg" viewBox="0 0 320 118" role="img" aria-label="Pump duty curve">
+              <defs>
+                <linearGradient id="hcAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#7c6cf0" stop-opacity="0.20"/>
+                  <stop offset="100%" stop-color="#7c6cf0" stop-opacity="0.0"/>
+                </linearGradient>
+              </defs>
+              <g stroke="rgba(17,18,22,0.06)" stroke-width="1">
+                <line x1="28" x2="302" y1="30" y2="30"/>
+                <line x1="28" x2="302" y1="64" y2="64"/>
+                <line x1="118" x2="118" y1="12" y2="100"/>
+                <line x1="208" x2="208" y1="12" y2="100"/>
+              </g>
+              <path d="M28 12 V100 H302" fill="none" stroke="rgba(17,18,22,0.42)" stroke-width="1.2"/>
+              <path id="hc-area" fill="url(#hcAreaGrad)"/>
+              <rect id="hc-bep" x="148" y="16" width="44" height="84" rx="4" fill="rgba(47,133,90,0.06)" stroke="rgba(47,133,90,0.22)" stroke-dasharray="2 2"/>
+              <text x="153" y="25" font-size="7" fill="#2f855a" font-family="monospace">BEST POINT</text>
+              <path id="hc1" class="curve pump" pathLength="1"/>
+              <path id="hc2" class="curve sys" pathLength="1"/>
+              <circle r="2.8" fill="#7c6cf0"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#hc1"/></animateMotion></circle>
+              <circle r="2.5" fill="#111216" opacity="0.72"><animateMotion dur="2.6s" begin="0.7s" repeatCount="indefinite"><mpath href="#hc2"/></animateMotion></circle>
+              <line id="h-gx" x1="170" x2="170" y1="54" y2="100" stroke="rgba(217,56,58,0.4)" stroke-dasharray="3 3"/>
+              <line id="h-gy" x1="28" x2="170" y1="54" y2="54" stroke="rgba(217,56,58,0.4)" stroke-dasharray="3 3"/>
+              <circle id="h-ring" class="ring" cx="170" cy="54" r="4"/>
+              <circle id="h-dot" class="duty" cx="170" cy="54" r="4.2"/>
+              <text x="34" y="19" font-size="8.5" fill="#616472" font-family="monospace">PUMP DUTY</text>
+              <text x="242" y="112" font-size="8.5" fill="#616472" font-family="monospace">Flow (m³/hr)</text>
+            </svg>
+            <div class="tf-dc-metrics">
+              <div><small>Flow</small><b id="tf-dc-flow">450 m³/hr</b></div>
+              <div><small>Head</small><b id="tf-dc-head">42.8 m</b></div>
+              <div><small>Motor</small><b id="tf-dc-motor">75 kW</b></div>
+            </div>
+          </div>
+
+          <div class="tf-ab-split">
+            <div class="tf-out-group" id="tf-out-part-a">
+              <div class="tf-og-label">A · PUMPS NEEDED</div>
+              <div class="tf-pump-row">
+                <div><b>Raw Water Pump</b><span>450 m³/hr · 42.8 m · 75 kW</span></div>
+                <em class="tf-qty">QTY 1W+1S</em>
+              </div>
+              <div class="tf-pump-row">
+                <div><b>Dosing Pump</b><span>Seal: <mark class="tf-ns-pill">NOT STATED IN TENDER</mark></span></div>
+                <em class="tf-qty">QTY 2W+1S</em>
+              </div>
+            </div>
+
+            <div class="tf-out-group" id="tf-out-part-b">
+              <div class="tf-og-label">B · IMPORTANT RULES</div>
+              <div class="tf-cond-row"><span class="tf-sev c">MUST CHECK</span><span>Due date changed · Site visit required</span></div>
+              <div class="tf-cond-row"><span class="tf-sev c">MUST CHECK</span><span>EMD deposit &amp; OEM certificate</span></div>
+              <div class="tf-cond-row"><span class="tf-sev r">NORMAL</span><span>Payment 70/20/10 · 18-mo warranty</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Act 2: Isometric 3D Summary Preview -->
+    <div class="stage3d-wrap" aria-hidden="true">
+      <div class="board3d" id="tf-board-3d">
+        <aside class="b3-side">
+          <div>
+            <h5>TenderFlow</h5>
+            <ul class="b3-nav">
+              <li class="on">Warnings <em>03</em></li>
+              <li>Pumps <em>02</em></li>
+              <li>Rules <em>08</em></li>
+              <li>Changes <em>+2</em></li>
+              <li>PDF Export <em>YES</em></li>
+              <li>Excel Export <em>YES</em></li>
+            </ul>
+          </div>
+          <div class="b3-user">
+            <div class="b3-avatar">TF</div>
+            <div><b>Sales Team</b><br><span style="color:var(--mute);font-size:10px">No login needed</span></div>
+          </div>
+        </aside>
+        <div class="b3-main">
+          <div class="b3-head">
+            <div style="display:flex;align-items:center;gap:10px">
+              <h4>Clear Summary</h4>
+            </div>
+            <span>● ONLY TENDER FACTS · ZERO GUESSING</span>
+          </div>
+          <div class="b3-cards">
+            <div class="glass-card c-coral">
+              <div class="gc-top"><span>MUST CHECK</span><span>CHANGED</span></div>
+              <div>
+                <div class="gc-title">Last Date: 28 Jan 2027</div>
+                <div class="gc-meta">Updated by Corrigendum · Mismatch flagged</div>
+              </div>
+              <span class="gc-pill">Warning Shown First</span>
+            </div>
+            <div class="glass-card c-violet">
+              <div class="gc-top"><span>PUMP 1</span><span>2W + 1S</span></div>
+              <div>
+                <div class="gc-title">Raw Water Pump</div>
+                <div class="gc-meta">450 m³/hr · 42.8 m · 75 kW</div>
+              </div>
+              <span class="gc-pill">Standard Units</span>
+            </div>
+            <div class="glass-card c-plum">
+              <div class="gc-top"><span>SCAN FIXED</span><span>OCR</span></div>
+              <div>
+                <div class="gc-title">Tilted / Upside-Down Scans</div>
+                <div class="gc-meta">Auto-straightened and read locally</div>
+              </div>
+              <span class="gc-pill">Works Offline</span>
+            </div>
+            <div class="glass-card c-blue">
+              <div class="gc-top"><span>SAFE GUARD</span><span>NO GUESSING</span></div>
+              <div>
+                <div class="gc-title">Missing Info</div>
+                <div class="gc-meta">Anything missing is clearly labeled</div>
+              </div>
+              <span class="gc-pill">Not stated in tender</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Act 3: 3D Flip Brief Prism -->
+    <div class="prism-wrap" aria-hidden="true">
+      <div class="flip-prism" id="tf-flip-prism">
+        <div class="prism-face front">
+          <b>Many files<br>1 clear brief</b>
+          <span>PDF · EXCEL · CSV · JSON</span>
+        </div>
+        <div class="prism-face back">
+          <h4>Raw Water Pump <span class="mono-tag" style="color:var(--green)">READY</span></h4>
+          <div class="p-row"><span>Flow<small>from 125 LPS</small></span><b>450 m³/hr</b></div>
+          <div class="p-row"><span>Head<small>from 4.2 kg/cm²</small></span><b>42.8 m</b></div>
+          <div class="p-row"><span>Motor<small>updated</small></span><b>75 kW</b></div>
+          <div class="p-row"><span>Last date</span><b>28 Jan 2027</b></div>
+          <div class="p-row"><span>Shaft seal</span><span class="ns">Not stated in tender</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- KINETIC DUAL-TRACK MARQUEE -->
+<div class="band" aria-hidden="true">
+  <div class="band-track">
+    <div class="band-item">Simple to <b>use</b> <em>✦</em> Updates <b>applied</b> <em>✦</em> Zero <b>guessing</b> <em>✦</em> Warnings <b>first</b> <em>✦</em> Scans <b>straightened</b> <em>✦</em> 1-Click <b>PDF &amp; Excel</b> <em>✦</em></div>
+    <div class="band-item">Simple to <b>use</b> <em>✦</em> Updates <b>applied</b> <em>✦</em> Zero <b>guessing</b> <em>✦</em> Warnings <b>first</b> <em>✦</em> Scans <b>straightened</b> <em>✦</em> 1-Click <b>PDF &amp; Excel</b> <em>✦</em></div>
+  </div>
+</div>
+
+<!-- SIMPLE 3-STEP OVERVIEW -->
+<main class="wrap">
+  <section style="border-top:0">
+    <span class="mono-tag">HOW IT WORKS IN 3 SIMPLE STEPS</span>
+    <h2 style="margin-top:8px">Anyone can use it in 30 seconds.</h2>
+    <p class="sub">No coding, no login, and no reading 300-page PDFs by hand.</p>
+    <div class="three">
+      <div class="card">
+        <h3>1. Drop all your files</h3>
+        <p>Add all PDFs, Excel sheets, and drawing photos of a tender together in one place.</p>
+        <div class="pillar-viz"><span>PDF · XLSX · JPG · PNG</span><div class="viz-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
+      </div>
+      <div class="card">
+        <h3>2. See pumps &amp; warnings</h3>
+        <p>Get every pump separately in standard units, plus red warnings for rules that can reject your bid.</p>
+        <div class="pillar-viz"><span class="viz-pulse"><i></i>WARNINGS FIRST</span><span>NO GUESSING</span></div>
+      </div>
+      <div class="card">
+        <h3>3. Download your report</h3>
+        <p>Save a clean PDF report, a 5-tab Excel sheet, a Pump CSV, or database JSON in one click.</p>
+        <div class="pillar-viz"><div class="viz-chips"><span>.PDF</span><span>.XLSX</span><span>.CSV</span><span>.JSON</span></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- FINALE: RESTORED 3D UNDULATING CARD-WAVE RIBBON -->
+<section class="wave-cta" id="tf-wave-cta">
+  <div class="wrap wave-cta-head">
+    <div>
+      <span class="mono-tag">READY TO START</span>
+      <h2 style="margin-top:8px">Read your tender in seconds.</h2>
+    </div>
+    <p>Upload your tender files right now — no sign-up or setup needed.</p>
+  </div>
+  <div class="wave-canvas-box">
+    <canvas id="tf-wave-canvas" aria-hidden="true"></canvas>
+  </div>
+  <div class="wave-cta-foot">
+    <p>Open the upload tool and drop your tender folder.</p>
+    <a class="btn plum" href="app.html">Upload Tender Files →</a>
+  </div>
+</section>
+
+<footer id="footer"></footer>
+<script src="site.js"></script>
+<script src="motion.js"></script>
+</body>
+</html>

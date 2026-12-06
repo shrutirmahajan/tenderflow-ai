@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Workspace – TenderFlow AI</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header id="nav"></header>
+<main class="wrap">
+  <div id="help-panel" class="help-box" hidden>
+    <h3>How to use TenderFlow (3 easy steps)</h3>
+    <div class="help-steps">
+      <div class="help-step"><b>1. Pick all tender files</b>Add PDFs, Excel sheets (.xlsx), and photos (.jpg / .png) of one tender together.</div>
+      <div class="help-step"><b>2. Click "Read Tender Files"</b>Tilted/upside-down scans are fixed and read automatically — works completely offline.</div>
+      <div class="help-step"><b>3. Check &amp; Download</b>Look at warnings first, review each pump, and download PDF, Excel, CSV, or JSON.</div>
+    </div>
+  </div>
+
+  <div class="ws">
+    <aside>
+      <div class="tabs"><button class="on" data-v="new">New Tender</button><button data-v="hist">Past Tenders</button></div>
+      <div class="card" id="up">
+        <span class="mono-tag">STEP 1 · ADD FILES</span>
+        <h3 style="margin-top:6px">Upload tender files</h3>
+        <p>Pick all PDF, Excel, PNG, or JPG files together.</p>
+        <label class="drop" id="drop" style="margin-top:12px">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--blue);margin-bottom:4px"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <b>Click here or drop files</b>
+          <span>5 to 15 files supported</span>
+          <input id="fi" type="file" multiple hidden accept=".pdf,.xlsx,.png,.jpg,.jpeg">
+        </label>
+        <div id="fcount" class="note" style="margin-bottom:6px">No files added yet.</div>
+        <ul class="flist" id="fl"></ul>
+        <button class="btn plum" id="run" style="width:100%" disabled>Step 2: Read Tender Files →</button>
+      </div>
+
+      <details class="card" style="margin-top:14px">
+        <summary>Optional: AI Key (Not needed)</summary>
+        <p style="margin-top:8px">Works 100% offline without keys. Add a key only if you want AI backup too.</p>
+        <input id="gk" type="password" placeholder="Gemini API key (optional)" autocomplete="off">
+        <input id="ok" type="password" placeholder="OpenAI-compatible key (optional)" autocomplete="off">
+        <input id="ou" placeholder="Custom API URL (optional)">
+        <input id="om" placeholder="Model name (optional)">
+      </details>
+
+      <p style="margin-top:12px">
+        <button type="button" class="btn ghost" id="help-btn" style="width:100%">Need help? Show 3-step guide</button>
+      </p>
+      <p style="margin-top:10px">
+        <button type="button" class="btn ghost" id="out" style="width:100%">Sign out</button>
+      </p>
+    </aside>
+
+    <div id="main">
+      <div class="empty" id="stage">
+        <span class="mono-tag">READY TO READ TENDER</span>
+        <h2 style="margin-top:8px">Add your tender files on the left</h2>
+        <p>You will get every pump needed, red bid-risk warnings, corrigendum changes, and 1-click PDF &amp; Excel downloads.</p>
+      </div>
+      <div class="card hist" id="hist" hidden></div>
+    </div>
+  </div>
+</main>
+<footer id="footer"></footer>
+<script src="site.js"></script>
+<script src="motion.js"></script>
+<script>
+var $ = HS.$, $$ = HS.$$, E = HS.esc, files = [];
+var NS = '<span class="ns-pill">Not stated in tender</span>';
+var V = function (x) { return x == null || x === '' || /^NOT STATED/i.test(String(x)) ? NS : E(x); };
+var LV = function (arr) { return (arr && arr.length) ? E(arr.join(', ')) : NS; };
+var SEV = { critical: ['c', 'Must Check'], high: ['h', 'Important'] }, RANK = { critical: 0, high: 1 };
+var sv = function (s) { var m = SEV[String(s).toLowerCase()] || ['r', 'Normal']; return '<span class="sev-pill ' + m[0] + '">' + m[1] + '</span>'; };
+
+// Require signed-in session (redirects to signin.html if not logged in)
+(async function () { if (!(await HS.me())) location.href = 'signin.html?next=app.html'; })();
+
+$('#out').onclick = async function () {
+  $('#out').disabled = true;
+  $('#out').textContent = 'Signing out...';
+  try { await HS.api('/api/auth/logout', { json: {} }); } catch (e) {}
+  location.href = 'signin.html';
+};
+$('#help-btn').onclick = function () { $('#help-panel').hidden = !$('#help-panel').hidden; };
+
+function list() {
+  $('#fcount').textContent = files.length ? (files.length + (files.length === 1 ? ' file ready' : ' files ready')) : 'No files added yet.';
+  $('#fl').innerHTML = files.map(function (f, i) {
+    return '<li><span>' + E(f.name) + '</span><button data-i="' + i + '" aria-label="Remove ' + E(f.name) + '">Remove</button></li>';
+  }).join('');
+  $('#run').disabled = !files.length;
+  $$('#fl button').forEach(function (b) { b.onclick = function () { files.splice(+b.dataset.i, 1); list(); }; });
+}
+function add(fs) {
+  Array.from(fs).forEach(function (f) {
+    if (!files.some(function (x) { return x.name === f.name && x.size === f.size; })) files.push(f);
+  });
+  list();
+}
+$('#fi').onchange = function (e) { add(e.target.files); e.target.value = ''; };
+var dr = $('#drop');
+['dragover', 'dragenter'].forEach(function (t) { dr.addEventListener(t, function (e) { e.preventDefault(); dr.classList.add('over'); }); });
+['dragleave', 'drop'].forEach(function (t) { dr.addEventListener(t, function (e) { e.preventDefault(); dr.classList.remove('over'); }); });
+dr.addEventListener('drop', function (e) { add(e.dataTransfer.files); });
+
+$$('.ws > aside > .tabs button').forEach(function (b) {
+  b.onclick = function () {
+    $$('.ws > aside > .tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    $('#stage').hidden = b.dataset.v !== 'new';
+    $('#hist').hidden = b.dataset.v !== 'hist';
+    if (b.dataset.v === 'hist') history_();
+  };
+});
+
+async function history_() {
+  var j = (await HS.api('/api/jobs')).jobs || [];
+  $('#hist').innerHTML = j.length ? j.map(function (x) {
+    return '<button data-id="' + E(x.id) + '"><span><b>' + E(new Date(x.created * 1000).toLocaleString()) + '</b> · ' + x.files.length + ' files</span><span class="tag">' + E(x.status.toUpperCase()) + '</span></button>';
+  }).join('') : '<p class="note">No past tender runs yet.</p>';
+  $$('#hist button').forEach(function (b) {
+    b.onclick = async function () {
+      $$('.ws > aside > .tabs button')[0].click();
+      show(await HS.api('/api/jobs/' + b.dataset.id));
+    };
+  });
+}
+
+function fmtInr(v) {
+  if (v == null || isNaN(Number(v))) return null;
+  var n = Number(v);
+  if (n >= 1e7) return '₹ ' + (n / 1e7).toFixed(2) + ' Crore';
+  if (n >= 1e5) return '₹ ' + (n / 1e5).toFixed(2) + ' Lakh';
+  return '₹ ' + n.toLocaleString('en-IN');
+}
+
+$('#run').onclick = async function () {
+  var fd = new FormData();
+  files.forEach(function (f) { fd.append('files', f); });
+  fd.append('gemini_key', $('#gk').value);
+  fd.append('openai_key', $('#ok').value);
+  fd.append('openai_base_url', $('#ou').value);
+  fd.append('openai_model', $('#om').value);
+
+  $('#run').disabled = true;
+  $$('.ws > aside > .tabs button')[0].click();
+  $('#stage').hidden = false;
+  $('#stage').className = '';
+  $('#stage').innerHTML =
+    '<div class="card"><div class="spin">' +
+    '<svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="#7c6cf0" stroke-width="2.2" stroke-linecap="round"><path d="M16 16C16 11 18 8 22 7"/><path d="M16 16C20.3 18.5 21.5 21.5 20.6 25.4"/><path d="M16 16C11.7 18.5 8.5 18.2 6 16"/></g><circle cx="16" cy="16" r="2.6" fill="#111216"/></svg>' +
+    '<div><b id="st">Uploading files...</b><div class="raw" id="el">Time: 0s</div></div></div>' +
+    '<div class="bar"><i id="pb"></i></div>' +
+    '<p class="note" style="margin-top:8px">Digital PDFs finish in seconds; scanned images take a few extra seconds to read.</p></div>';
+
+  var tStart = Date.now(), tmr = setInterval(function () {
+    var el = $('#el');
+    if (el) el.textContent = 'Time: ' + Math.round((Date.now() - tStart) / 1000) + 's';
+  }, 500);
+
+  try {
+    var id = (await HS.api('/api/extract', { form: fd })).job_id;
+    for (;;) {
+      var j = await HS.api('/api/jobs/' + id);
+      $('#st').textContent = j.stage || 'Reading tender...';
+      $('#pb').style.width = j.progress + '%';
+      if (j.status === 'done') { clearInterval(tmr); show(j); files = []; list(); break; }
+      if (j.status === 'error') { clearInterval(tmr); throw new Error(j.error || 'Could not read files.'); }
+      await new Promise(function (r) { setTimeout(r, 750); });
+    }
+  } catch (e) {
+    clearInterval(tmr);
+    $('#stage').className = 'empty';
+    $('#stage').innerHTML = '<h2>Could not finish</h2><p>' + E(e.message) + '</p>';
+    $('#run').disabled = !files.length;
+  }
+};
+
+function renderPumpCard(p, idx) {
+  var qty = (p.qty_working != null && p.qty_standby != null)
+    ? (p.qty_working + ' Working + ' + p.qty_standby + ' Standby (Total: ' + (p.qty_total != null ? p.qty_total : p.qty_working + p.qty_standby) + ')')
+    : (p.qty_total != null ? ('Total: ' + p.qty_total) : NS);
+  var flowMain = p.flow_m3hr != null ? (E(p.flow_m3hr) + ' m³/hr') : NS;
+  var headMain = p.head_m != null ? (E(p.head_m) + ' m') : NS;
+  var motMain = p.motor_rating_kw != null ? (E(p.motor_rating_kw) + ' kW') : NS;
+  var mocLines = [['Casing', p.moc_casing], ['Impeller', p.moc_impeller], ['Shaft', p.moc_shaft], ['Seal', p.moc_seal || p.seal], ['Bearings', p.moc_bearings]]
+    .map(function (kv) { return '<b>' + kv[0] + ':</b> ' + V(kv[1]); }).join(' &nbsp;·&nbsp; ');
+  var extraPerf = [
+    p.speed_rpm != null ? ('Speed: ' + p.speed_rpm + ' rpm') : null,
+    p.efficiency_pct != null ? ('Eff: ' + p.efficiency_pct + '%') : null,
+    p.npsh_required_m != null ? ('NPSHr: ' + p.npsh_required_m + ' m') : null,
+    p.npsh_available_m != null ? ('NPSHa: ' + p.npsh_available_m + ' m') : null
+  ].filter(Boolean).join(' · ');
+  var liq = [V(p.liquid_handled), p.specific_gravity != null ? ('SG ' + E(p.specific_gravity)) : null, p.liquid_temp_c != null ? (E(p.liquid_temp_c) + ' °C') : null].filter(Boolean).join(' · ');
+  var elec = [p.voltage ? E(p.voltage) : null, p.starting_method ? E(p.starting_method) : null].filter(Boolean).join(' · ');
+
+  return (
+    '<div class="pump-card">' +
+      '<div class="pump-top">' +
+        '<div><div class="pump-title">' + idx + '. ' + V(p.name) + '</div>' +
+        '<div class="pump-sub">' +
+          (p.pump_type ? ('Type: <b>' + E(p.pump_type) + '</b> · ') : '') +
+          (p.data_sheet_ref ? ('Data Sheet: <b>' + E(p.data_sheet_ref) + '</b> · ') : '') +
+          (p.tags && p.tags.length ? ('Tags: <b>' + E(p.tags.join(', ')) + '</b> · ') : '') +
+          'Source: ' + LV(p.source_files) +
+        '</div></div>' +
+        '<div class="qty-pill">Qty: ' + qty + '</div>' +
+      '</div>' +
+      '<div class="duty-strip">' +
+        '<div class="duty-box"><small>Flow (SI)</small><b>' + flowMain + '</b><span class="raw">In file: ' + V(p.flow_raw) + '</span></div>' +
+        '<div class="duty-box"><small>Total Head (SI)</small><b>' + headMain + '</b><span class="raw">In file: ' + V(p.head_raw) + '</span></div>' +
+        '<div class="duty-box"><small>Motor Power</small><b>' + motMain + '</b><span class="raw">' + (elec || ('In file: ' + V(p.motor_raw))) + '</span></div>' +
+      '</div>' +
+      '<div class="spec-grid">' +
+        '<div class="spec-pair"><label>Liquid, SG &amp; Temperature</label><div>' + liq + '</div></div>' +
+        '<div class="spec-pair"><label>Speed, Efficiency &amp; NPSH</label><div>' + (extraPerf ? E(extraPerf) : NS) + '</div></div>' +
+        '<div class="spec-pair"><label>Suction Conditions</label><div>' + V(p.suction_conditions) + '</div></div>' +
+        '<div class="spec-pair"><label>Solids / Flange Size</label><div>' + (p.solids_handling || p.flange_size ? (V(p.solids_handling) + ' · Flange: ' + V(p.flange_size)) : NS) + '</div></div>' +
+        '<div class="spec-pair" style="grid-column:1 / -1"><label>Pump Materials (MOC)</label><div>' + mocLines + '</div></div>' +
+        '<div class="spec-pair"><label>Standards</label><div>' + LV(p.standards) + '</div></div>' +
+        '<div class="spec-pair"><label>Approved Brands / Makes</label><div>' + LV(p.approved_makes) + '</div></div>' +
+        '<div class="spec-pair" style="grid-column:1 / -1"><label>Special Requirements</label><div>' + LV(p.special_requirements) + '</div></div>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+function show(j) {
+  var r = j.result || {}, A = r.alerts || [], P = r.pumps || [], K = r.corrigenda || [], S = r.site || {}, O = r.other_equipment || [], Q = r.quarantined_sheets || [], RF = (r.reference_only_files || []).concat(r.reference_only_sheets || []);
+  var rk = function (x) { var v = RANK[String(x.severity).toLowerCase()]; return v == null ? 2 : v; };
+  var C = (r.conditions || []).slice().sort(function (a, b) { return rk(a) - rk(b); });
+  var crit = A.filter(function (x) { return rk(x) === 0; }).length + C.filter(function (x) { return rk(x) === 0; }).length;
+  var rows = function (a, f, msg) { return a.length ? a.map(f).join('') : '<p class="note">' + E(msg || 'None found.') + '</p>'; };
+  var renderConds = function (listC) {
+    return rows(listC, function (c) {
+      return '<div class="row">' + sv(c.severity) + '<span><b>' + E(c.category) + '</b><br>' + E(c.text) + '<span class="raw">' + E(c.source || '') + (c.clause_ref ? ' · ' + E(c.clause_ref) : '') + '</span></span></div>';
+    }, 'No rules found.');
+  };
+
+  var T = {
+    alerts: rows(A, function (a) {
+      return '<div class="row">' + sv(a.severity) + '<span><b>' + E(a.title) + '</b><br>' + E(a.detail) + '<span class="raw">' + E(a.source || '') + '</span></span></div>';
+    }, 'No warnings or mismatches found.'),
+    pumps: P.length ? P.map(function (p, i) { return renderPumpCard(p, i + 1); }).join('') : '<p class="note">No pumps found in these files.</p>',
+    conditions: '<div class="dl" id="cf" style="margin-bottom:10px"><button class="btn" data-f="all">All (' + C.length + ')</button><button class="btn ghost" data-f="critical">Must Check (' + C.filter(function (x) { return rk(x) === 0; }).length + ')</button><button class="btn ghost" data-f="high">Important</button><button class="btn ghost" data-f="routine">Normal</button></div><div id="cb">' + renderConds(C) + '</div>',
+    corrigenda: rows(K, function (k) {
+      return '<div class="row"><span><b>' + E(k.field) + '</b><br><span class="struck">' + E(k.original) + '</span> → <b>' + E(k.revised) + '</b><span class="raw">' + E(k.source || '') + '</span></span></div>';
+    }, 'No corrigendum changes found.'),
+    site: Object.keys(S).map(function (k) { return '<div class="row"><span style="width:170px;flex:none;color:var(--mute)">' + E(k.replace(/_/g, ' ')) + '</span><span>' + V(S[k]) + '</span></div>'; }).join('') +
+      (O.length ? '<h3 style="margin:16px 0 4px">Other Items (Not Pumps — Kept Separate)</h3>' + O.map(function (o) { return '<div class="row"><span>' + E(o.name || o) + (o.qty != null ? ' × ' + E(o.qty) : '') + '</span></div>'; }).join('') : '') +
+      (Q.length ? '<h3 style="margin:16px 0 4px">Old Draft Sheets Ignored</h3>' + Q.map(function (x) { return '<div class="row"><span>' + E(x) + '</span></div>'; }).join('') : '') +
+      (RF.length ? '<h3 style="margin:16px 0 4px">Existing / Reference-Only Equipment</h3>' + RF.map(function (x) { return '<div class="row"><span>' + E(x) + '</span></div>'; }).join('') : '')
+  };
+
+  var meta = [
+    r.tender_title ? '<b>' + E(r.tender_title) + '</b>' : '',
+    'Last Date: <b>' + (r.bid_due_date ? E(r.bid_due_date) : 'Not stated') + '</b>',
+    'Deposit (EMD): <b>' + (fmtInr(r.emd_inr) ? E(fmtInr(r.emd_inr)) : 'Not stated') + '</b>',
+    r.tender_fee_inr ? 'Tender Fee: <b>' + E(fmtInr(r.tender_fee_inr)) + '</b>' : '',
+    r.estimated_cost_inr ? 'Est. Value: <b>' + E(fmtInr(r.estimated_cost_inr)) + '</b>' : '',
+    'Files read: <b>' + (j.files ? j.files.length : 0) + '</b>'
+  ].filter(Boolean).join(' · ');
+
+  var tabs = [
+    ['alerts', '1. Check First (' + A.length + ')'],
+    ['pumps', '2. Pumps Needed (' + P.length + ')'],
+    ['conditions', '3. Rules & Deadlines (' + C.length + ')'],
+    ['corrigenda', '4. Changes (' + K.length + ')'],
+    ['site', '5. Site & Other Items']
+  ];
+
+  $('#stage').hidden = false;
+  $('#stage').className = '';
+  $('#stage').innerHTML =
+    '<div class="card" style="padding:11px 15px;margin-bottom:12px;font-size:13px;color:var(--ink-2)">' + meta + '</div>' +
+    '<div class="stats"><div class="stat"><b id="s-p">0</b><span>pumps needed</span></div><div class="stat"><b id="s-cr" style="color:var(--red)">0</b><span>critical items</span></div><div class="stat"><b id="s-co">0</b><span>rules &amp; terms</span></div><div class="stat"><b id="s-k">0</b><span>updates / changes</span></div></div>' +
+    '<div class="dl"><a class="btn plum" href="/api/jobs/' + E(j.id) + '/download/pdf">Download PDF Report</a><a class="btn" href="/api/jobs/' + E(j.id) + '/download/xlsx">Excel Brief (.xlsx)</a><a class="btn ghost" href="/api/jobs/' + E(j.id) + '/download/csv">Pump CSV</a><a class="btn ghost" href="/api/jobs/' + E(j.id) + '/download/json">Database JSON</a></div>' +
+    '<div class="tabs" id="rt">' + tabs.map(function (t, i) { return '<button data-k="' + t[0] + '"' + (i ? '' : ' class="on"') + '>' + t[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="card" id="rb">' + T.alerts + '</div>';
+
+  HS.countTo($('#s-p'), P.length);
+  HS.countTo($('#s-cr'), crit);
+  HS.countTo($('#s-co'), C.length);
+  HS.countTo($('#s-k'), K.length);
+
+  function bindCondFilter() {
+    $$('#cf button').forEach(function (fb) {
+      fb.onclick = function () {
+        $$('#cf button').forEach(function (x) { x.className = x === fb ? 'btn' : 'btn ghost'; });
+        var f = fb.dataset.f;
+        $('#cb').innerHTML = renderConds(f === 'all' ? C : C.filter(function (x) { return String(x.severity).toLowerCase() === f; }));
+      };
+    });
+  }
+  $$('#rt button').forEach(function (b) {
+    b.onclick = function () {
+      $$('#rt button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      $('#rb').innerHTML = T[b.dataset.k];
+      if (b.dataset.k === 'conditions') bindCondFilter();
+    };
+  });
+}
+</script>
+</body>
+</html>

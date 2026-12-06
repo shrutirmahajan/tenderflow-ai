@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sign in – TenderFlow AI</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header id="nav"></header>
+<canvas class="auth-bg-canvas" aria-hidden="true"></canvas>
+<main class="wrap auth-stage">
+  <div class="auth card">
+    <span class="mono-tag">LOCAL ACCOUNT · SAVE YOUR TENDER HISTORY</span>
+    <h2 id="ttl" style="margin:8px 0 14px">Sign in</h2>
+    <div class="tabs" id="seg">
+      <button type="button" data-m="in" class="on">Sign in</button>
+      <button type="button" data-m="up">Create account</button>
+    </div>
+    <form id="form" novalidate>
+      <div class="f" id="nm" hidden><label for="name">Your name</label><input id="name" autocomplete="name" placeholder="e.g. Priya Sharma"></div>
+      <div class="f"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" placeholder="name@company.com"></div>
+      <div class="f"><label for="pw">Password</label><input id="pw" type="password" placeholder="At least 8 characters"></div>
+      <div class="err" id="err" role="alert"></div>
+      <button class="btn plum" id="go" style="width:100%">Sign in</button>
+    </form>
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);text-align:center">
+      <button type="button" class="btn ghost" id="guest-go" style="width:100%">Skip login · Continue in 1 click →</button>
+      <p style="font-size:12px;color:var(--mute);margin-top:8px">Opens your private workspace right away — no email or password needed.</p>
+    </div>
+  </div>
+</main>
+<footer id="footer"></footer>
+<script src="site.js"></script>
+<script src="motion.js"></script>
+<script>
+var $ = HS.$, mode = new URLSearchParams(location.search).get('mode') === 'signup' ? 'up' : 'in';
+function set(m) {
+  mode = m;
+  $('#nm').hidden = m !== 'up';
+  $('#ttl').textContent = $('#go').textContent = m === 'up' ? 'Create account' : 'Sign in';
+  HS.$$('#seg button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === m); });
+  $('#pw').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+  $('#err').textContent = '';
+}
+HS.$$('#seg button').forEach(function (b) { b.onclick = function () { set(b.dataset.m); }; });
+set(mode);
+
+function nextPage() {
+  return 'index.html';
+}
+
+$('#guest-go').onclick = async function () {
+  var btn = $('#guest-go');
+  btn.disabled = true;
+  btn.textContent = 'Opening workspace...';
+  try {
+    var uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await HS.api('/api/auth/register', {
+      json: { email: 'guest_' + uid + '@local.tenderflow', password: 'guest-' + uid + '-local', name: 'Guest User' }
+    });
+    location.href = nextPage();
+  } catch (x) {
+    $('#err').textContent = x.message;
+    btn.disabled = false;
+    btn.textContent = 'Skip login · Continue in 1 click →';
+  }
+};
+
+$('#form').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var er = $('#err'), em = $('#email').value.trim(), pw = $('#pw').value, nm = $('#name').value.trim();
+  er.textContent = '';
+  if (!/^\S+@\S+\.\S+$/.test(em)) return er.textContent = 'Enter a valid email address.';
+  if (pw.length < 8) return er.textContent = 'Password must be at least 8 characters.';
+  if (mode === 'up' && nm.length < 2) return er.textContent = 'Please enter your name.';
+  $('#go').disabled = true;
+  try {
+    await HS.api(mode === 'up' ? '/api/auth/register' : '/api/auth/login', { json: { email: em, password: pw, name: nm } });
+    location.href = nextPage();
+  } catch (x) {
+    er.textContent = x.message;
+    $('#go').disabled = false;
+  }
+});
+</script>
+</body>
+</html>
